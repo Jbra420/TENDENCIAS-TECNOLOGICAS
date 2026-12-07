@@ -1,0 +1,170 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[english,spanish]{babel}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage{geometry}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{cite}
+\usepackage[numbers]{natbib} % numerico: compatible con el estilo IEEEtran
+\usepackage{etoolbox}
+\usepackage{lipsum}
+
+% Configuración de la página
+\geometry{top=2.5cm,bottom=2.5cm,left=2cm,right=2cm}
+
+% Configuración del tamaño de los títulos
+\titleformat{\section}{\normalfont\fontsize{14}{16}\bfseries}{\thesection.}{1em}{}
+\titleformat{\subsection}{\normalfont\fontsize{12}{16}\bfseries}{\thesubsection.}{1em}{}
+\titleformat{\subsubsection}{\normalfont\fontsize{11}{16}\bfseries}{\thesubsubsection.}{1em}{}
+
+% Configuración de figuras y tablas
+\renewcommand\spanishtablename{Tabla}
+\captionsetup[table]{labelfont=bf,labelsep=period,justification=centering}
+\captionsetup[figure]{labelfont=bf,labelsep=period,justification=centering}
+
+% Configuración de encabezado y pie de página
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancypagestyle{firstpage}{%
+  \renewcommand{\headrulewidth}{0pt}%
+  \fancyhf{}%
+  \fancyhead[C]{%
+        \small\scshape{Tendencias Tecnológicas -- Semana 7 (2026)}%
+  }%
+}
+
+% Configuración de abstract
+\renewenvironment{abstract}
+ {\small
+  \begin{center}
+  \bfseries \abstractname\vspace{-.5em}\vspace{0pt}
+  \end{center}
+  \list{}{%
+    \setlength{\leftmargin}{4mm}% <---------- CHANGE HERE
+    \setlength{\rightmargin}{\leftmargin}%
+  }%
+  \item\relax}
+ {\endlist}
+
+\providecommand{\keywords}[2]
+{
+  \hfill \break
+  \small	
+  \textbf{\textit{#1:}} #2
+}
+
+% Añade esto al preámbulo
+\usepackage{authblk}
+\renewcommand\Authsep{, }
+\renewcommand\Authands{, }
+\renewcommand{\Affilfont}{\fontsize{8}{10}\selectfont\bfseries}
+\renewcommand{\Authfont}{\fontsize{12}{10}\selectfont}
+\setlength{\parskip}{0.5\baselineskip}%
+\setlength\parindent{0pt}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\usepackage{xpatch}
+
+\makeatletter
+\xpatchcmd{\@maketitle}
+  {\@title}
+  {\fontsize{17}{20}\selectfont\bfseries\@title}
+  {}{}
+
+\let\@ssect@ORIG\@ssect
+\let\@runin@ssect\@ssect
+
+\apptocmd{\@runin@ssect}{%
+  \addcontentsline{toc}{subsubsection}{%
+    % Comment out the following line to remove “phantom number” indentation in
+    % the TOC
+    \protect\numberline{}% no number in TOC
+    #5% the title
+  }%
+  \let\@ssect\@ssect@ORIG       % restore the normal \@ssect
+}{}{\FAILED}
+
+\newcommand*{\runinsubsection}{%
+  \let\@ssect\@runin@ssect
+  \@startsection{subsubsection}%
+  {2}% level
+  {\z@}% indentation of heading from the left margin
+  {-3.25ex\@plus -1ex \@minus -.2ex}% absolute value = beforeskip
+  {-0.5em \@plus -.1em}% when negative, opposite = skip to leave right of a
+                       % run-in heading.
+  {\normalfont\large\bfseries}% style
+  *% we want an unnumbered subsection
+}
+  
+\makeatother
+% Modifica esta parte para definir los autores, afiliaciones y correos
+\title{Dockerización de una aplicación React de tarjetas Pokémon con Dockerfile multi-etapa y Docker Compose}
+\author[1]{Juan Alejandro Bravo Peñarreta}
+%\author[2]{Nombre2 Apellido2}
+%\author[1]{Nombre3 Apellido3}
+% Completa tu institución y correo antes de entregar
+\affil[1]{Tendencias Tecnológicas (MT-TG-DS-AM-TG-DS-PAIT-04-5-11353)}
+%\affil[*]{Autor correspondiente: correo@institucion.edu}
+
+% Título de la cabeceras, reducir en caso que el título sea muy largo
+\newcommand\shorttitle{Tendencias Tecnológicas -- TAS7}
+% Autores para las cabeceras - sólo apellidos, et al. si hay más de 3
+\newcommand\authors{J. A. Bravo Peñarreta}
+\fancyhf{}
+\renewcommand\headrulewidth{0pt}
+\fancyhead[C]{%
+\ifodd\value{page}
+  \small\scshape\shorttitle
+\else
+  \small\scshape\authors
+\fi }
+
+\fancyhead[R]{\thepage\ifodd\value{page}\else\hfill\fi}
+
+\date{}
+
+
+\begin{document}
+
+\maketitle
+\thispagestyle{firstpage}
+%\thispagestyle{empty} % Para no numerar la primera página
+
+\begin{abstract}
+En esta práctica desarrollé una aplicación web con React y Vite que consume la PokeAPI y muestra exactamente diez Pokémon en tarjetas con su nombre, imagen y descripción en español. La URL base de la API se gestiona con variables de entorno en un archivo \texttt{.env}, acompañado de un \texttt{.env.example} para quien clone el proyecto. La solución se empaquetó con un Dockerfile multi-etapa: una primera etapa con Node.js compila la aplicación recibiendo la URL como argumento de construcción, y una segunda etapa con Nginx sirve solo los archivos generados. Docker Compose orquesta la construcción, entrega la variable al proceso de compilación y publica el servicio en el puerto 8080. Validé en el navegador que se cargan las 10 tarjetas, comprobé que la imagen final no contiene Node.js ni archivos de entorno y que ocupa 25,9 MB, y detuve el entorno al terminar. Además, justifico cada decisión técnica frente a sus alternativas.
+
+\keywords{Palabras clave}{Docker; Docker Compose; Dockerfile multi-etapa; React; Variables de entorno}
+\end{abstract}
+
+\selectlanguage{english}
+\begin{abstract}
+In this assignment I built a web application with React and Vite that consumes the PokeAPI and displays exactly ten Pokémon as cards showing their name, image and description. The API base URL is managed through environment variables in a \texttt{.env} file, together with a \texttt{.env.example} file for anyone who clones the project. The solution was packaged with a multi-stage Dockerfile: a Node.js stage compiles the application receiving the URL as a build argument, and an Nginx stage serves only the generated files. Docker Compose orchestrates the build, passes the variable to the compilation process and publishes the service on port 8080. I verified in the browser that all 10 cards load, confirmed that the final image contains neither Node.js nor environment files and weighs 25.9 MB, and stopped the environment afterwards. Each technical decision is also justified against its alternatives.
+
+\keywords{Keywords}{Docker; Docker Compose; Multi-stage Dockerfile; React; Environment variables}
+\end{abstract}
+
+\selectlanguage{spanish}
+\input{secciones/introduccion}
+\input{secciones/marco_teorico}
+\input{secciones/Metodologia}
+\input{secciones/decisiones}
+\input{secciones/resultados}
+\input{secciones/conclusiones}
+
+%%%%%%%%%%NO BORRAR %%%%%%%%%%%%%%%%%%%%%%%
+
+% \bibliographystyle{plain}   NO BORRAR 
+\bibliographystyle{IEEEtran}
+\bibliography{bibliografia}
+
+\end{document}

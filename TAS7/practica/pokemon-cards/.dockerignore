@@ -1,0 +1,25 @@
+# Dependencias: se instalan DENTRO del contenedor con npm ci.
+# Las del equipo pueden tener binarios de otro sistema operativo.
+node_modules
+
+# Compilaciones previas: el Dockerfile genera una compilación limpia.
+dist
+dist-ssr
+
+# Archivos de entorno locales: el valor llega como argumento de build
+# desde docker-compose, nunca copiando el .env dentro de la imagen.
+.env
+.env.*
+!.env.example
+
+# Control de versiones, editores y archivos de Docker que no hacen falta
+.git
+.gitignore
+.vscode
+.idea
+.DS_Store
+*.log
+Dockerfile
+docker-compose.yml
+.dockerignore
+README.md

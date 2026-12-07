@@ -1,0 +1,14 @@
+services:
+  pokemon-cards:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Docker Compose lee este valor del archivo .env de esta carpeta
+        # y lo entrega al Dockerfile como argumento de construcción.
+        VITE_POKEAPI_URL: ${VITE_POKEAPI_URL:?Define VITE_POKEAPI_URL en el archivo .env}
+    image: tas7/pokemon-cards:1.0
+    container_name: tas7-pokemon-cards
+    ports:
+      - "8080:80" # http://localhost:8080
+    restart: unless-stopped

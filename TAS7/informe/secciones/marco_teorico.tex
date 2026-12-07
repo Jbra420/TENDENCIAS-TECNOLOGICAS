@@ -1,0 +1,37 @@
+\section{Marco Teórico}
+
+\subsection{Contenedores y Docker}
+
+Un contenedor es un proceso aislado que comparte el núcleo del sistema operativo anfitrión, pero que tiene su propio sistema de archivos, red y espacio de procesos. A diferencia de una máquina virtual, no necesita un sistema operativo completo, por lo que arranca en segundos y ocupa pocos megabytes~\cite{merkel2014docker}. Docker es la plataforma más difundida para construir, distribuir y ejecutar contenedores. Sus conceptos principales son~\cite{docker2026overview}:
+
+\begin{itemize}
+    \item \textbf{Imagen:} plantilla de solo lectura formada por capas, que contiene el sistema de archivos y la configuración necesarios para ejecutar la aplicación.
+    \item \textbf{Contenedor:} instancia en ejecución de una imagen.
+    \item \textbf{Dockerfile:} archivo de texto con las instrucciones (\texttt{FROM}, \texttt{COPY}, \texttt{RUN}, \texttt{CMD}, etc.) que describen cómo construir una imagen. Cada instrucción genera una capa que Docker puede reutilizar mediante su caché.
+\end{itemize}
+
+\subsection{Construcción multi-etapa}
+
+Una construcción multi-etapa (\textit{multi-stage build}) utiliza varias instrucciones \texttt{FROM} en un mismo \textit{Dockerfile}. Cada etapa parte de una imagen base distinta y solo los artefactos necesarios se copian a la etapa final con \texttt{COPY --from}~\cite{docker2026multistage}. En una aplicación React esto es especialmente útil: Node.js y las dependencias de desarrollo solo se necesitan para compilar, mientras que el resultado es un conjunto de archivos estáticos (HTML, CSS y JavaScript) que puede servir un servidor web ligero como Nginx~\cite{nginx2026docs}. La imagen final resulta más pequeña y con menor superficie de ataque.
+
+\subsection{El archivo .dockerignore}
+
+Antes de construir, Docker envía al motor el \textit{contexto de construcción}, es decir, la carpeta del proyecto. El archivo \texttt{.dockerignore} indica qué archivos no deben enviarse, de forma similar a \texttt{.gitignore}~\cite{docker2026dockerignore}. Excluir \texttt{node\_modules}, \texttt{dist} y los archivos \texttt{.env} acelera la construcción, evita copiar binarios compilados para otro sistema operativo y previene que secretos locales terminen dentro de la imagen.
+
+\subsection{Docker Compose}
+
+Docker Compose permite definir en un archivo YAML (\texttt{docker-compose.yml}) los servicios de una aplicación, cómo se construyen, sus puertos, volúmenes y variables~\cite{docker2026compose}. Con un solo comando (\texttt{docker compose up}) se construye y levanta todo el entorno, y con \texttt{docker compose down} se detiene y elimina. Compose lee automáticamente el archivo \texttt{.env} de la carpeta del proyecto, lo que permite usar esos valores dentro del YAML con la sintaxis \texttt{\$\{VARIABLE\}}.
+
+\subsection{Variables de entorno en Vite}
+
+Vite es la herramienta de construcción utilizada para el proyecto React. Solo expone al código del navegador las variables que empiezan con el prefijo \texttt{VITE\_}, a las que se accede mediante \texttt{import.meta.env}~\cite{vite2026env}. Es importante entender que estas variables se \textbf{reemplazan en el momento de compilar}: el valor queda escrito dentro del JavaScript generado. Por esta razón, en Docker la URL de la API debe llegar a la etapa de construcción como un argumento (\texttt{ARG}) y no solo como variable del contenedor en ejecución.
+
+\subsection{React y la PokeAPI}
+
+React es una biblioteca de JavaScript para construir interfaces de usuario a partir de componentes reutilizables y estado~\cite{react2026docs}. La PokeAPI es una API REST pública y gratuita que ofrece información de los Pokémon. En esta práctica se usaron tres de sus recursos~\cite{pokeapi2026docs}:
+
+\begin{itemize}
+    \item \texttt{/pokemon?limit=10}: lista paginada con los nombres de los primeros diez Pokémon.
+    \item \texttt{/pokemon/\{nombre\}}: datos de cada Pokémon, incluidos sus tipos e imágenes (\textit{sprites}).
+    \item \texttt{/pokemon-species/\{nombre\}}: datos de la especie, donde se encuentran las descripciones (\textit{flavor text}) en varios idiomas, entre ellos el español.
+\end{itemize}

@@ -1,0 +1,19 @@
+\section{Introducción}
+
+El desarrollo de software moderno exige que una aplicación se ejecute de la misma forma en el equipo del desarrollador, en el de un compañero y en un servidor. Las diferencias de versiones de Node.js, de dependencias o de configuración son una de las causas más comunes del problema conocido como ``en mi máquina sí funciona''. La contenedorización resuelve este problema empaquetando la aplicación junto con todo lo que necesita para ejecutarse en una unidad portable e inmutable: la imagen de contenedor~\cite{merkel2014docker, docker2026overview}.
+
+En esta práctica de la semana 7 desarrollé una aplicación web sencilla con React que consume la PokeAPI~\cite{pokeapi2026docs} y muestra exactamente diez Pokémon en tarjetas visuales con su nombre, su imagen oficial y su descripción. La URL base de la API no la escribí en el código, sino que la gestioné mediante variables de entorno definidas en un archivo \texttt{.env}. Finalmente, empaqueté toda la solución con un \textit{Dockerfile} multi-etapa y la desplegué en mi equipo con Docker Compose. A lo largo del informe no solo describo los pasos: también explico por qué elegí cada herramienta y qué alternativas descarté (Sección~\ref{sec:decisiones}).
+
+Los objetivos de la práctica fueron:
+
+\begin{itemize}
+    \item Inicializar un proyecto React con Vite e instalar sus dependencias base.
+    \item Configurar la URL base de la PokeAPI en un archivo \texttt{.env} local y en un archivo de ejemplo \texttt{.env.example}.
+    \item Desarrollar la interfaz que consulta 10 Pokémon y los presenta en tarjetas.
+    \item Crear un archivo \texttt{.dockerignore} que excluya dependencias, compilaciones previas y archivos de entorno locales.
+    \item Redactar un \textit{Dockerfile} multi-etapa que compile la aplicación con la variable de entorno y la sirva con un servidor web ligero (Nginx).
+    \item Orquestar el servicio con Docker Compose, pasar la variable al proceso de construcción y exponer el puerto de acceso.
+    \item Construir y ejecutar el contenedor, validar en el navegador las 10 tarjetas y detener el entorno al finalizar.
+\end{itemize}
+
+El código fuente, las capturas y este informe se encuentran en el repositorio de la asignatura, en la carpeta \texttt{TAS7}~\cite{bravo2026repo}.

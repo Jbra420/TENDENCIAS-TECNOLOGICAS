@@ -1,0 +1,148 @@
+\section{Metodología}
+
+Trabajé en mi equipo macOS con Node.js 22.20, npm y Docker Desktop (Docker 29.1.2 con Docker Compose). Seguí el orden de los pasos de la guía y documenté cada uno con capturas de pantalla, para que el proceso pueda repetirse desde cero.
+
+\subsection{Paso 1: Inicialización del proyecto React}
+
+Creé el proyecto \texttt{pokemon-cards} con la plantilla de React de Vite dentro de la carpeta \texttt{TAS7/practica} (Figura~\ref{fig:vite}) y luego instalé sus dependencias base con \texttt{npm install} (Figura~\ref{fig:npminstall}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Imagenes/capturas/01-crear-proyecto-vite.png}
+    \caption{Creación del proyecto React con Vite}
+    \label{fig:vite}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{Imagenes/capturas/02-npm-install.png}
+    \caption{Instalación de las dependencias base}
+    \label{fig:npminstall}
+\end{figure}
+
+\subsection{Paso 2: Variables de entorno}
+
+Creé el archivo local \texttt{.env} con la variable \texttt{VITE\_POKEAPI\_URL} y el archivo \texttt{.env.example} como plantilla para otros desarrolladores (Figura~\ref{fig:env}). El \texttt{.env} lo excluí de Git y de Docker; el archivo de ejemplo sí se sube al repositorio, para que quien clone el proyecto sepa qué variables debe definir.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{Imagenes/capturas/03-variables-entorno.png}
+    \caption{Archivos \texttt{.env} y \texttt{.env.example} con la URL base de la PokeAPI}
+    \label{fig:env}
+\end{figure}
+
+\subsection{Paso 3: Desarrollo de la interfaz}
+
+Separé la lógica en tres partes:
+
+\begin{itemize}
+    \item \textbf{\texttt{src/services/pokeapi.js}} (Figura~\ref{fig:servicio}): lee la URL desde \texttt{import.meta.env.VITE\_POKEAPI\_URL}, consulta la lista de los 10 primeros Pokémon y, en paralelo con \texttt{Promise.all}, obtiene el detalle y la especie de cada uno. La descripción se toma en español y, si no existe, en inglés; además se limpian los saltos de línea heredados de los juegos.
+    \item \textbf{\texttt{src/App.jsx}} (Figura~\ref{fig:app}): maneja los estados de carga, éxito y error, incluye un botón para reintentar y cancela las peticiones con \texttt{AbortController} si el componente se desmonta.
+    \item \textbf{\texttt{src/components/PokemonCard.jsx}} (Figura~\ref{fig:card}): dibuja cada tarjeta con número, imagen oficial, nombre, tipos traducidos al español y descripción.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{Imagenes/capturas/04-servicio-pokeapi.png}
+    \caption{Servicio de acceso a la PokeAPI}
+    \label{fig:servicio}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.55\linewidth]{Imagenes/capturas/05-app-jsx.png}
+    \caption{Componente principal \texttt{App.jsx}}
+    \label{fig:app}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{Imagenes/capturas/06-pokemon-card.png}
+    \caption{Componente \texttt{PokemonCard.jsx}}
+    \label{fig:card}
+\end{figure}
+
+Antes de dockerizar comprobé que el proyecto compila correctamente con \texttt{npm run build} (Figura~\ref{fig:build}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{Imagenes/capturas/07-npm-run-build.png}
+    \caption{Compilación local de producción con Vite}
+    \label{fig:build}
+\end{figure}
+
+\subsection{Paso 4: Archivo de exclusión .dockerignore}
+
+Creé el archivo \texttt{.dockerignore} (Figura~\ref{fig:dockerignore}) para no enviar al contexto de construcción la carpeta \texttt{node\_modules} (las dependencias se instalan dentro del contenedor con \texttt{npm ci}), las compilaciones previas (\texttt{dist}) ni los archivos de entorno locales (\texttt{.env}), permitiendo únicamente \texttt{.env.example}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{Imagenes/capturas/08-dockerignore.png}
+    \caption{Archivo \texttt{.dockerignore}}
+    \label{fig:dockerignore}
+\end{figure}
+
+\subsection{Paso 5: Dockerfile multi-etapa}
+
+El \textit{Dockerfile} (Figura~\ref{fig:dockerfile}) tiene dos etapas:
+
+\begin{enumerate}
+    \item \textbf{build} (\texttt{node:22-alpine}): copia primero \texttt{package.json} y \texttt{package-lock.json} para aprovechar la caché de capas, ejecuta \texttt{npm ci}, copia el código, recibe \texttt{VITE\_POKEAPI\_URL} como \texttt{ARG}, verifica que no esté vacía y ejecuta \texttt{npm run build}.
+    \item \textbf{runtime} (\texttt{nginx:1.29-alpine}): copia únicamente la carpeta \texttt{dist} desde la etapa anterior, junto con la configuración de Nginx, expone el puerto 80 y define un \texttt{HEALTHCHECK}.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{Imagenes/capturas/09-dockerfile.png}
+    \caption{Dockerfile multi-etapa}
+    \label{fig:dockerfile}
+\end{figure}
+
+La configuración de Nginx (Figura~\ref{fig:nginx}) activa la compresión gzip, guarda en caché por un año los archivos de \texttt{/assets} (su nombre incluye un \textit{hash}) y redirige cualquier otra ruta a \texttt{index.html}, como corresponde a una aplicación de una sola página.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{Imagenes/capturas/10-nginx-conf.png}
+    \caption{Configuración del servidor web Nginx}
+    \label{fig:nginx}
+\end{figure}
+
+\subsection{Paso 6: Docker Compose}
+
+El archivo \texttt{docker-compose.yml} (Figura~\ref{fig:compose}) define el servicio \texttt{pokemon-cards}. Compose lee \texttt{VITE\_POKEAPI\_URL} del archivo \texttt{.env} y la entrega al \textit{Dockerfile} como argumento de construcción; si falta, se detiene con un mensaje de error. También asigna nombre a la imagen y al contenedor y publica el puerto 80 del contenedor en el puerto 8080 del equipo.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{Imagenes/capturas/11-docker-compose.png}
+    \caption{Archivo \texttt{docker-compose.yml}}
+    \label{fig:compose}
+\end{figure}
+
+La Figura~\ref{fig:estructura} muestra la estructura final del proyecto.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.6\linewidth]{Imagenes/capturas/12-estructura-proyecto.png}
+    \caption{Estructura del proyecto}
+    \label{fig:estructura}
+\end{figure}
+
+\subsection{Paso 7: Construcción y ejecución}
+
+Con Docker Desktop iniciado, construí la imagen con \texttt{docker compose build} (Figura~\ref{fig:dcbuild}). En el paso \texttt{6/7} se observa que la URL de la PokeAPI llegó correctamente desde el \texttt{.env} a la etapa de construcción.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Imagenes/capturas/13-docker-compose-build.png}
+    \caption{Construcción de la imagen con Docker Compose}
+    \label{fig:dcbuild}
+\end{figure}
+
+Después levanté el servicio en segundo plano con \texttt{docker compose up -d} y verifiqué con \texttt{docker compose ps} que el contenedor estuviera en ejecución y en estado \textit{healthy} (Figura~\ref{fig:dcup}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Imagenes/capturas/15-docker-compose-up.png}
+    \caption{Ejecución del contenedor con Docker Compose}
+    \label{fig:dcup}
+\end{figure}

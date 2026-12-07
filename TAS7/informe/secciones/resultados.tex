@@ -1,0 +1,88 @@
+\section{Resultados}
+
+\subsection{Validación en el navegador}
+
+Al abrir \texttt{http://localhost:8080} en el navegador cargó la aplicación servida por Nginx desde el contenedor (Figura~\ref{fig:navegador}). La página completa muestra las 10 tarjetas, desde Bulbasaur (\#001) hasta Caterpie (\#010), cada una con su imagen, nombre, tipos y descripción en español (Figura~\ref{fig:tarjetas}). En el pie de página se aprecia la URL de la API tomada de la variable de entorno.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Imagenes/capturas/16-app-navegador.png}
+    \caption{Aplicación ejecutándose en \texttt{localhost:8080}}
+    \label{fig:navegador}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{Imagenes/capturas/17-diez-tarjetas.png}
+    \caption{Las 10 tarjetas de Pokémon cargadas correctamente}
+    \label{fig:tarjetas}
+\end{figure}
+
+Como una captura puede engañar, quise confirmarlo de forma objetiva consultando el DOM desde la consola del navegador (Figura~\ref{fig:consola}): existen exactamente 10 elementos \texttt{article.card} y las 10 imágenes se descargaron correctamente.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Imagenes/capturas/18-validacion-consola.png}
+    \caption{Validación de las 10 tarjetas desde la consola del navegador}
+    \label{fig:consola}
+\end{figure}
+
+\subsection{Verificación de la imagen y del contenedor}
+
+No me quedé solo con ver la página: la Tabla~\ref{tab:resultados} resume las comprobaciones que hice para asegurar que cada requisito se cumple.
+
+\begin{table}[H]
+    \centering
+    \caption{Verificaciones realizadas sobre la solución dockerizada}
+    \begin{tabular}{|L{5.4cm}|L{6.4cm}|c|}
+        \hline
+        \textbf{Verificación} & \textbf{Evidencia} & \textbf{Resultado} \\
+        \hline
+        La imagen se construye con la URL del \texttt{.env} & Paso 6/7 de \texttt{docker compose build} & Correcto \\
+        \hline
+        El contenedor está activo y sano & \texttt{docker compose ps}: \textit{Up (healthy)} & Correcto \\
+        \hline
+        Nginx responde en el puerto 8080 & \texttt{curl -I}: \texttt{HTTP/1.1 200 OK} & Correcto \\
+        \hline
+        Se muestran exactamente 10 tarjetas & Consola: 10 tarjetas y 10 imágenes & Correcto \\
+        \hline
+        La URL quedó incrustada al compilar & \texttt{grep} en el JavaScript generado & Correcto \\
+        \hline
+        La imagen final no contiene Node.js ni \texttt{.env} & \texttt{which node} y búsqueda de \texttt{.env} & Correcto \\
+        \hline
+        Tamaño de la imagen final & 25,9 MB comprimida (92,1 MB en disco) & Correcto \\
+        \hline
+        El entorno se detiene al finalizar & \texttt{docker compose down} & Correcto \\
+        \hline
+    \end{tabular}
+    \label{tab:resultados}
+\end{table}
+
+La Figura~\ref{fig:imagen} muestra el tamaño de la imagen y su historial de capas: sobre la base de Nginx solo se añadieron la configuración y los 270 kB de la carpeta \texttt{dist}. Node.js, el código fuente y \texttt{node\_modules} quedaron en la etapa de construcción y no forman parte de la imagen final, lo que demuestra el beneficio del enfoque multi-etapa.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Imagenes/capturas/14-imagen-docker.png}
+    \caption{Tamaño e historial de capas de la imagen final}
+    \label{fig:imagen}
+\end{figure}
+
+En la Figura~\ref{fig:verificacion} se comprueba la respuesta de Nginx, el contenido servido dentro del contenedor, que la URL de la API quedó incrustada en el JavaScript compilado, que Node.js no existe en la imagen final y los registros de acceso generados por el navegador.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{Imagenes/capturas/19-verificacion-contenedor.png}
+    \caption{Verificación del contenido y de los registros del contenedor}
+    \label{fig:verificacion}
+\end{figure}
+
+\subsection{Detención del entorno}
+
+Al terminar las pruebas ejecuté \texttt{docker compose down}, que detuvo y eliminó el contenedor y la red creada por Compose. Una nueva petición a \texttt{localhost:8080} ya no obtuvo respuesta (Figura~\ref{fig:down}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Imagenes/capturas/20-docker-compose-down.png}
+    \caption{Detención del entorno con Docker Compose}
+    \label{fig:down}
+\end{figure}

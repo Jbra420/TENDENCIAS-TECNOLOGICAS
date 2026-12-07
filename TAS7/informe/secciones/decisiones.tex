@@ -1,0 +1,77 @@
+\section{Justificación de las decisiones técnicas}
+\label{sec:decisiones}
+
+Una práctica como esta se puede resolver de muchas maneras y casi todas ``funcionan''. Por eso, más que describir lo que hice, en esta sección quiero explicar por qué elegí cada camino y qué descarté. La Tabla~\ref{tab:decisiones} resume las decisiones y a continuación las explico una por una.
+
+\begin{table}[H]
+    \centering
+    \caption{Decisiones tomadas frente a las alternativas consideradas}
+    \small
+    \begin{tabular}{|L{2.8cm}|L{3.4cm}|L{3.6cm}|L{5.2cm}|}
+        \hline
+        \textbf{Aspecto} & \textbf{Elegido} & \textbf{Alternativa descartada} & \textbf{Motivo principal} \\
+        \hline
+        Framework & React con Vite & Angular, Create React App & Menos configuración para una sola vista; CRA ya no se mantiene \\
+        \hline
+        Paso de la URL & \texttt{ARG} en la etapa de build & \texttt{environment} en tiempo de ejecución & Vite incrusta la variable al compilar \\
+        \hline
+        Tipo de Dockerfile & Multi-etapa & Una sola etapa con Node & Imagen final sin Node ni dependencias \\
+        \hline
+        Servidor web & Nginx Alpine & \texttt{vite preview}, \texttt{serve} con Node & Servidor de producción, ligero y estable \\
+        \hline
+        Dependencias & \texttt{npm ci} & \texttt{npm install} & Instalación exacta según el \textit{lockfile} \\
+        \hline
+        Imágenes base & Variantes \texttt{alpine} con versión fija & \texttt{node:latest}, \texttt{nginx:latest} & Menor tamaño y construcciones reproducibles \\
+        \hline
+        Orquestación & Docker Compose & \texttt{docker build} + \texttt{docker run} & Configuración declarativa y versionada \\
+        \hline
+        Peticiones a la API & Paralelas con \texttt{Promise.all} & Secuenciales, una por una & La carga tarda lo que la petición más lenta \\
+        \hline
+    \end{tabular}
+    \label{tab:decisiones}
+\end{table}
+
+\subsection{¿Por qué React con Vite y no Angular?}
+
+La tarea permitía React o Angular. Opté por React porque la aplicación es una sola pantalla con una lista de tarjetas: no necesita enrutamiento, formularios complejos ni inyección de dependencias, que es justamente donde Angular aporta más. Para un caso tan pequeño, Angular añade estructura (módulos o \textit{standalone components}, servicios, decoradores) que no se aprovecharía. Además, el enunciado del Dockerfile habla de ``compilar la aplicación React'', lo que indica que React es la opción esperada.
+
+Para crear el proyecto usé Vite en lugar de Create React App, porque esta última herramienta fue declarada obsoleta por el propio equipo de React y Vite es hoy la opción recomendada: arranca más rápido y genera una compilación de producción optimizada en milisegundos (Figura~\ref{fig:build}).
+
+\subsection{¿Por qué la URL se pasa como argumento de construcción?}
+
+Esta fue la decisión más importante de la práctica, porque es donde más fácil es equivocarse. Lo intuitivo sería declarar la variable en la sección \texttt{environment} del \texttt{docker-compose.yml}, que es como se configuran la mayoría de servicios (por ejemplo, una base de datos). Sin embargo, eso no funciona con una aplicación React compilada.
+
+El motivo es que el navegador no puede leer las variables de entorno del contenedor. Vite resuelve el problema reemplazando \texttt{import.meta.env.VITE\_POKEAPI\_URL} por el texto de la URL \textbf{durante la compilación}~\cite{vite2026env}. Cuando el contenedor arranca, el JavaScript ya está generado y Nginx solo entrega archivos estáticos; una variable definida en ese momento no tendría ningún efecto. Por eso la cadena correcta es:
+
+\begin{center}
+\texttt{.env} $\rightarrow$ \texttt{build.args} (Compose) $\rightarrow$ \texttt{ARG} (Dockerfile) $\rightarrow$ \texttt{npm run build}
+\end{center}
+
+Lo comprobé buscando la URL dentro del JavaScript generado en el contenedor (Figura~\ref{fig:verificacion}). Además añadí una validación en el Dockerfile que detiene la construcción si la variable llega vacía, para que el error aparezca al construir y no como una página en blanco en el navegador.
+
+La desventaja de este enfoque es que, para cambiar la URL, hay que reconstruir la imagen. Existe una alternativa (generar un archivo de configuración al iniciar el contenedor), pero para esta práctica añadiría complejidad sin un beneficio real, ya que la URL de la PokeAPI no cambia.
+
+\subsection{¿Por qué un Dockerfile multi-etapa?}
+
+Se podría escribir un Dockerfile de una sola etapa basado en Node que compile la aplicación y luego la sirva. Funcionaría, pero la imagen final arrastraría Node.js, npm, el código fuente y la carpeta \texttt{node\_modules}, nada de lo cual se necesita para servir tres archivos estáticos. Con dos etapas, la primera compila y se descarta; la segunda solo recibe la carpeta \texttt{dist}~\cite{docker2026multistage}. El resultado se ve en la Figura~\ref{fig:imagen}: sobre Nginx solo se añadieron 270 kB, y la imagen completa ocupa 25,9 MB comprimida. Una imagen más pequeña se descarga más rápido y, al tener menos programas instalados, ofrece menos puntos de ataque.
+
+\subsection{¿Por qué Nginx y no el servidor de Vite?}
+
+Vite incluye \texttt{vite dev} y \texttt{vite preview}, pero su propia documentación aclara que no son servidores de producción. Otra opción era el paquete \texttt{serve} de Node, que obligaría a mantener Node en la imagen final. Nginx es un servidor web diseñado para entregar archivos estáticos de forma eficiente~\cite{nginx2026docs}, su variante Alpine pesa muy poco y permitió añadir con pocas líneas compresión gzip, caché para los archivos con \textit{hash} y la redirección a \texttt{index.html} propia de una aplicación de una sola página (Figura~\ref{fig:nginx}).
+
+\subsection{¿Por qué \texttt{npm ci}, Alpine y versiones fijas?}
+
+Dentro del contenedor usé \texttt{npm ci} en lugar de \texttt{npm install} porque instala exactamente las versiones del \texttt{package-lock.json} y falla si no coinciden con el \texttt{package.json}; así la construcción es la misma hoy y dentro de un mes. Por la misma razón fijé las imágenes base (\texttt{node:22-alpine} y \texttt{nginx:1.29-alpine}) en lugar de usar \texttt{latest}, que puede cambiar sin aviso. También copié primero los archivos \texttt{package*.json} y después el código: si solo cambia el código, Docker reutiliza la capa de dependencias y la reconstrucción es mucho más rápida.
+
+\subsection{¿Por qué Docker Compose y no solo \texttt{docker run}?}
+
+Todo se podría hacer con \texttt{docker build --build-arg ...} y \texttt{docker run -p 8080:80 ...}, pero esos comandos hay que recordarlos y escribirlos igual cada vez. Compose deja la configuración escrita en un archivo versionado~\cite{docker2026compose}: el nombre de la imagen, el puerto, la política de reinicio y, sobre todo, la lectura automática del \texttt{.env}. Cualquier compañero puede clonar el repositorio, copiar \texttt{.env.example} como \texttt{.env} y levantar todo con \texttt{docker compose up}. Elegí el puerto 8080 en el equipo para no chocar con otros servicios que suelen usar el 80 o el 5173 de Vite.
+
+\subsection{Decisiones en el código de la aplicación}
+
+\begin{itemize}
+    \item \textbf{Peticiones en paralelo.} Cada Pokémon necesita dos consultas (datos y especie), es decir, 20 peticiones. Hacerlas una tras otra sumaría todos los tiempos; con \texttt{Promise.all} se lanzan a la vez y la carga dura aproximadamente lo que tarda la más lenta.
+    \item \textbf{Descripción desde \texttt{pokemon-species}.} El endpoint \texttt{/pokemon} no incluye descripción. La encontré en \texttt{/pokemon-species}, donde además está en español, que es el idioma de la interfaz~\cite{pokeapi2026docs}.
+    \item \textbf{Capa de servicio separada.} Todas las llamadas a la API están en \texttt{pokeapi.js}; los componentes solo reciben datos ya preparados. Si mañana cambia la API, se modifica un único archivo.
+    \item \textbf{Manejo de errores.} Si la API no responde, la aplicación muestra un mensaje claro y un botón para reintentar en lugar de quedarse en blanco.
+\end{itemize}

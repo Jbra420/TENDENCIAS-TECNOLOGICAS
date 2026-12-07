@@ -1,0 +1,141 @@
+.app {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 1rem;
+}
+
+.header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 2.25rem;
+  color: #d63c3c;
+  letter-spacing: -0.02em;
+}
+
+.header p {
+  margin: 0.25rem 0 0;
+  color: #5b6070;
+}
+
+.status {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: #5b6070;
+}
+
+.status--error {
+  color: #a32020;
+}
+
+.status button {
+  margin-top: 0.75rem;
+  padding: 0.5rem 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: #d63c3c;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 1.25rem;
+}
+
+.card {
+  --accent: #9aa0ad;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.25rem 1rem 1.25rem;
+  background: #fff;
+  border-radius: 18px;
+  border-top: 6px solid var(--accent);
+  box-shadow: 0 2px 10px rgb(20 24 40 / 0.07);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 22px rgb(20 24 40 / 0.12);
+}
+
+.card--grass { --accent: #5fbd58; }
+.card--fire { --accent: #f08537; }
+.card--water { --accent: #4d90d5; }
+.card--bug { --accent: #92bc2c; }
+
+.card__number {
+  position: absolute;
+  top: 0.75rem;
+  right: 1rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #9aa0ad;
+}
+
+.card__image {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 14%, white);
+  display: grid;
+  place-items: center;
+}
+
+.card__image img {
+  width: 125px;
+  height: 125px;
+  object-fit: contain;
+}
+
+.card__name {
+  margin: 0.75rem 0 0.4rem;
+  font-size: 1.2rem;
+  text-transform: capitalize;
+}
+
+.card__types {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.type {
+  padding: 0.1rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #fff;
+  background: #9aa0ad;
+}
+
+.type--grass { background: #5fbd58; }
+.type--poison { background: #a864c7; }
+.type--fire { background: #f08537; }
+.type--flying { background: #8fa8dd; }
+.type--water { background: #4d90d5; }
+.type--bug { background: #92bc2c; }
+
+.card__description {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #4a4f5c;
+  text-align: center;
+}
+
+.footer {
+  margin-top: 2.5rem;
+  text-align: center;
+  font-size: 0.8rem;
+  color: #8a8f9c;
+}

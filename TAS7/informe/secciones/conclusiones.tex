@@ -1,0 +1,12 @@
+\section{Conclusiones}
+
+\begin{itemize}
+    \item Se desarrolló una aplicación React que consume la PokeAPI y muestra exactamente 10 Pokémon en tarjetas con nombre, imagen y descripción, y se validó en el navegador que las 10 tarjetas cargan correctamente desde el contenedor.
+    \item Gestionar la URL base de la API con variables de entorno separa la configuración del código. El archivo \texttt{.env.example} documenta qué variables se necesitan sin exponer los valores locales.
+    \item En Vite las variables \texttt{VITE\_*} se incrustan al compilar. Por eso, en Docker, la variable debe pasarse como argumento de construcción (\texttt{build.args} en Compose y \texttt{ARG} en el \textit{Dockerfile}) y no solo como variable del contenedor.
+    \item El \textit{Dockerfile} multi-etapa separa las herramientas de compilación del entorno de ejecución: la imagen final solo contiene Nginx y los archivos estáticos (25,9 MB comprimida), sin Node.js, código fuente ni dependencias.
+    \item El archivo \texttt{.dockerignore} hace la construcción más rápida y segura, ya que evita copiar \texttt{node\_modules}, compilaciones previas y archivos \texttt{.env} a la imagen.
+    \item Docker Compose simplifica el ciclo de vida del entorno local: con \texttt{build}, \texttt{up} y \texttt{down} se construye, ejecuta y detiene la solución de forma reproducible en cualquier equipo con Docker.
+\end{itemize}
+
+Como trabajo futuro se podría permitir cambiar la URL de la API sin reconstruir la imagen (generando un archivo de configuración al iniciar el contenedor), agregar paginación para consultar más Pokémon y publicar la imagen en un registro como Docker Hub para desplegarla en la nube.
