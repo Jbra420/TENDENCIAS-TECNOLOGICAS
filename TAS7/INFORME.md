@@ -1,7 +1,8 @@
 # TAS7 – Dockerizar una app de tarjetas con Dockerfile
 
-**Asignatura:** Tendencias Tecnológicas · **Semana:** 7
-**Autor:** Juan Alejandro Bravo Peñarreta
+**Asignatura:** Tendencias Tecnológicas · **Semana:** 7  
+**Autor:** Juan Alejandro Bravo Peñarreta · jabravo.2@sudamericano.edu.ec  
+**Institución:** Instituto Tecnológico Particular Sudamericano  
 **Fecha:** 6 de diciembre de 2026
 
 > Versión en PDF (plantilla LaTeX para Overleaf): [`informe/TAS7_informe.pdf`](informe/TAS7_informe.pdf) · Código: [`practica/pokemon-cards`](practica/pokemon-cards)
