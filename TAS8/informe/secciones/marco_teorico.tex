@@ -1,0 +1,18 @@
+\section{Marco Teórico}
+
+
+\subsection{Volúmenes}
+
+Lo que un contenedor escribe en su sistema de archivos se pierde cuando se elimina. Un volumen es un espacio de almacenamiento que administra Docker y que existe por separado del contenedor, por lo que los datos sobreviven aunque este se borre y se vuelva a crear~\cite{r1}.
+
+\subsection{Redes y nombres de servicio}
+
+Compose conecta los servicios a una red propia y registra cada uno en un DNS interno con su nombre. Por eso el backend se conecta al host \texttt{db} y no a una dirección IP, que puede cambiar en cada arranque~\cite{r2}.
+
+\subsection{Orden de arranque}
+
+Que un contenedor esté encendido no significa que su programa esté listo. PostgreSQL tarda unos segundos en aceptar conexiones. Compose permite esperar ese momento combinando un \texttt{healthcheck} con la condición \texttt{service\_healthy}~\cite{r3}.
+
+\subsection{Construcciones multi-stage}
+
+Un Dockerfile multi-stage tiene varias instrucciones \texttt{FROM}. Cada una inicia una etapa, y con \texttt{COPY -{}-from} se pasan a la siguiente solo los archivos necesarios. Las herramientas de compilación se quedan en las etapas intermedias y no llegan a la imagen final~\cite{r4}. Además, BuildKit puede ejecutar en paralelo las etapas que no dependen entre sí.

@@ -1,0 +1,10 @@
+\section{Conclusiones}
+
+
+\begin{itemize}
+  \item El despliegue quedó automatizado: un solo comando crea la red, los volúmenes, la base de datos, pgAdmin y la API, en el orden correcto.
+  \item El volumen separa la vida de los datos de la vida del contenedor. Lo comprobé eliminando los contenedores y recuperando la misma información.
+  \item Un contenedor encendido no es lo mismo que un servicio listo. El \texttt{healthcheck} resuelve esa diferencia.
+  \item El multi-stage redujo la imagen un 23 \% en disco y dejó fuera el compilador y el código fuente. El beneficio depende del proyecto: es mayor cuando la imagen final no necesita el entorno de ejecución.
+  \item Como mejora futura agregaría autenticación a la API, pruebas automáticas y un sistema de migraciones, porque \texttt{init.sql} no se vuelve a ejecutar si la tabla cambia.
+\end{itemize}

@@ -1,0 +1,170 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[english,spanish]{babel}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage{geometry}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{fancyvrb}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{cite}
+\usepackage[numbers]{natbib} % numerico: compatible con el estilo IEEEtran
+\usepackage{etoolbox}
+\usepackage{lipsum}
+
+% Configuración de la página
+\geometry{top=2.5cm,bottom=2.5cm,left=2cm,right=2cm}
+
+% Configuración del tamaño de los títulos
+\titleformat{\section}{\normalfont\fontsize{14}{16}\bfseries}{\thesection.}{1em}{}
+\titleformat{\subsection}{\normalfont\fontsize{12}{16}\bfseries}{\thesubsection.}{1em}{}
+\titleformat{\subsubsection}{\normalfont\fontsize{11}{16}\bfseries}{\thesubsubsection.}{1em}{}
+
+% Configuración de figuras y tablas
+\renewcommand\spanishtablename{Tabla}
+\captionsetup[table]{labelfont=bf,labelsep=period,justification=centering}
+\captionsetup[figure]{labelfont=bf,labelsep=period,justification=centering}
+
+% Configuración de encabezado y pie de página
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancypagestyle{firstpage}{%
+  \renewcommand{\headrulewidth}{0pt}%
+  \fancyhf{}%
+  \fancyhead[C]{%
+        \small\scshape{Tendencias Tecnológicas -- Semana 8 (2026)}%
+  }%
+}
+
+% Configuración de abstract
+\renewenvironment{abstract}
+ {\small
+  \begin{center}
+  \bfseries \abstractname\vspace{-.5em}\vspace{0pt}
+  \end{center}
+  \list{}{%
+    \setlength{\leftmargin}{4mm}% <---------- CHANGE HERE
+    \setlength{\rightmargin}{\leftmargin}%
+  }%
+  \item\relax}
+ {\endlist}
+
+\providecommand{\keywords}[2]
+{
+  \hfill \break
+  \small	
+  \textbf{\textit{#1:}} #2
+}
+
+% Añade esto al preámbulo
+\usepackage{authblk}
+\renewcommand\Authsep{, }
+\renewcommand\Authands{, }
+\renewcommand{\Affilfont}{\fontsize{8}{10}\selectfont\bfseries}
+\renewcommand{\Authfont}{\fontsize{12}{10}\selectfont}
+\setlength{\parskip}{0.5\baselineskip}%
+\setlength\parindent{0pt}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+\usepackage{xpatch}
+
+\makeatletter
+\xpatchcmd{\@maketitle}
+  {\@title}
+  {\fontsize{17}{20}\selectfont\bfseries\@title}
+  {}{}
+
+\let\@ssect@ORIG\@ssect
+\let\@runin@ssect\@ssect
+
+\apptocmd{\@runin@ssect}{%
+  \addcontentsline{toc}{subsubsection}{%
+    % Comment out the following line to remove “phantom number” indentation in
+    % the TOC
+    \protect\numberline{}% no number in TOC
+    #5% the title
+  }%
+  \let\@ssect\@ssect@ORIG       % restore the normal \@ssect
+}{}{\FAILED}
+
+\newcommand*{\runinsubsection}{%
+  \let\@ssect\@runin@ssect
+  \@startsection{subsubsection}%
+  {2}% level
+  {\z@}% indentation of heading from the left margin
+  {-3.25ex\@plus -1ex \@minus -.2ex}% absolute value = beforeskip
+  {-0.5em \@plus -.1em}% when negative, opposite = skip to leave right of a
+                       % run-in heading.
+  {\normalfont\large\bfseries}% style
+  *% we want an unnumbered subsection
+}
+  
+\makeatother
+% Modifica esta parte para definir los autores, afiliaciones y correos
+\title{Despliegue de un backend CRUD con PostgreSQL y pgAdmin mediante Docker Compose}
+\author[1,*]{Juan Alejandro Bravo Peñarreta}
+%\author[2]{Nombre2 Apellido2}
+%\author[1]{Nombre3 Apellido3}
+\affil[1]{Instituto Tecnológico Particular Sudamericano, Cuenca, Ecuador}
+\affil[*]{Autor correspondiente: \href{mailto:jabravo.2@sudamericano.edu.ec}{jabravo.2@sudamericano.edu.ec}}
+
+% Título de la cabeceras, reducir en caso que el título sea muy largo
+\newcommand\shorttitle{Tendencias Tecnológicas -- TAS8}
+% Autores para las cabeceras - sólo apellidos, et al. si hay más de 3
+\newcommand\authors{J. A. Bravo Peñarreta}
+\fancyhf{}
+\renewcommand\headrulewidth{0pt}
+\fancyhead[C]{%
+\ifodd\value{page}
+  \small\scshape\shorttitle
+\else
+  \small\scshape\authors
+\fi }
+
+\fancyhead[R]{\thepage\ifodd\value{page}\else\hfill\fi}
+
+\date{}
+
+
+\begin{document}
+
+\maketitle
+\thispagestyle{firstpage}
+%\thispagestyle{empty} % Para no numerar la primera página
+
+\begin{abstract}
+En esta práctica automaticé el despliegue local de un backend con Docker Compose. El entorno tiene tres servicios: PostgreSQL, pgAdmin y una API REST en Node.js y TypeScript con el CRUD de una tabla de productos. Los servicios comparten una red, guardan sus datos en volúmenes y reciben su configuración desde un archivo \texttt{.env}. El backend espera a que la base de datos esté lista antes de arrancar. Comprobé las cuatro operaciones, la conexión desde pgAdmin y la persistencia de los datos tras eliminar los contenedores. Por último, comparé un Dockerfile de una sola etapa con uno multi-stage: la imagen pasó de 311 a 241 MB en disco y dejó de incluir el compilador y el código fuente.
+
+\keywords{Palabras clave}{Docker Compose; PostgreSQL; pgAdmin; CRUD; Multi-stage}
+\end{abstract}
+
+\selectlanguage{english}
+\begin{abstract}
+In this assignment I automated the local deployment of a backend with Docker Compose. The environment has three services: PostgreSQL, pgAdmin and a REST API in Node.js and TypeScript that provides CRUD operations on a products table. The services share a network, store their data in volumes and read their configuration from a \texttt{.env} file. The backend waits for the database to be ready before starting. I verified the four operations, the connection from pgAdmin and data persistence after removing the containers. Finally, I compared a single-stage Dockerfile with a multi-stage one: the image went from 311 to 241 MB on disk and no longer includes the compiler or the source code.
+
+\keywords{Keywords}{Docker Compose; PostgreSQL; pgAdmin; CRUD; Multi-stage}
+\end{abstract}
+
+\selectlanguage{spanish}
+\input{secciones/introduccion}
+\input{secciones/marco_teorico}
+\input{secciones/Metodologia}
+\input{secciones/decisiones}
+\input{secciones/resultados}
+\input{secciones/conclusiones}
+
+%%%%%%%%%%NO BORRAR %%%%%%%%%%%%%%%%%%%%%%%
+
+% \bibliographystyle{plain}   NO BORRAR 
+\bibliographystyle{IEEEtran}
+\bibliography{bibliografia}
+
+\end{document}

@@ -1,0 +1,117 @@
+\section{Metodología}
+
+
+Trabajé en macOS con Docker Desktop (Docker 29.1.2). Las figuras de terminal son la salida real de cada comando, exportada a imagen con el script \texttt{capturas/\allowbreak{}captura.py}; cuando una salida es muy larga, la propia imagen indica cuántas líneas se omitieron. Las de pgAdmin son capturas del navegador.
+
+\subsection{Paso 1: Base de datos y pgAdmin}
+
+Definí ambos servicios en \texttt{docker-compose.yml}. Este es el de PostgreSQL:
+
+\begin{Verbatim}[fontsize=\footnotesize,frame=single]
+db:
+  image: postgres:17-alpine
+  environment:
+    POSTGRES_USER: ${POSTGRES_USER:?Define POSTGRES_USER en .env}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+    POSTGRES_DB: ${POSTGRES_DB:?Define POSTGRES_DB en .env}
+  volumes:
+    - postgres_data:/var/lib/postgresql/data
+    - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+  ports:
+    - "127.0.0.1:${DB_PORT:-5435}:5432"
+  networks: [tas8_red]
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+\end{Verbatim}
+
+El archivo \texttt{init.sql} crea la tabla \texttt{productos} e inserta tres registros. La imagen oficial lo ejecuta solo la primera vez, cuando el volumen está vacío~\cite{r5}. Para pgAdmin monté un \texttt{servers.json} que deja el servidor ya registrado~\cite{r6}; solo falta escribir la contraseña, que no se guarda en ese archivo.
+
+\subsection{Paso 2: Variables de entorno}
+
+Las credenciales y los puertos están en \texttt{.env}, que Git ignora. Al repositorio sube únicamente \texttt{.env.example}, con valores de muestra. Si falta una variable obligatoria, Compose se detiene e indica cuál es.
+
+\subsection{Paso 3: Backend con CRUD}
+
+Desarrollé la API con Node.js, Express y TypeScript. Estas son sus rutas:
+
+\begin{table}[H]
+  \centering
+  \caption{Rutas de la API}
+  \small
+  \begin{tabular}{|L{1.8cm}|L{3.6cm}|L{5.6cm}|L{2.4cm}|}
+  \hline
+  \textbf{Método} & \textbf{Ruta} & \textbf{Operación} & \textbf{Respuesta} \\
+  \hline
+  POST & \texttt{/\allowbreak{}productos} & Crear & 201 \\
+  \hline
+  GET & \texttt{/\allowbreak{}productos} & Listar todos & 200 \\
+  \hline
+  GET & \texttt{/\allowbreak{}productos/\allowbreak{}:id} & Consultar uno & 200 o 404 \\
+  \hline
+  PUT & \texttt{/\allowbreak{}productos/\allowbreak{}:id} & Actualizar & 200 o 404 \\
+  \hline
+  DELETE & \texttt{/\allowbreak{}productos/\allowbreak{}:id} & Eliminar & 204 o 404 \\
+  \hline
+  GET & \texttt{/\allowbreak{}health} & Estado de la API y de la base & 200 o 503 \\
+  \hline
+  \end{tabular}
+\end{table}
+
+Los valores se envían a PostgreSQL como parámetros (\texttt{\$1}, \texttt{\$2}) y nunca concatenados en el texto de la consulta, lo que evita la inyección SQL~\cite{r7}.
+
+\subsection{Paso 4: Primera imagen, de una sola etapa}
+
+Empecé por la versión directa, \texttt{Dockerfile.simple}: instala todo, compila y ejecuta en la misma imagen.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth,height=0.62\textheight,keepaspectratio]{Imagenes/capturas/01-construir-una-etapa.png}
+  \caption{Construcción de la imagen de una sola etapa}
+\end{figure}
+
+\subsection{Paso 5: Imagen multi-stage}
+
+Después la separé en etapas. Una compila TypeScript, otra instala solo las dependencias de producción y la última reúne ambos resultados:
+
+\begin{Verbatim}[fontsize=\footnotesize,frame=single]
+FROM node:22-alpine AS base
+WORKDIR /app
+COPY package.json package-lock.json ./
+
+FROM base AS build
+RUN npm ci
+COPY tsconfig.json ./
+COPY src ./src
+RUN npm run build
+
+FROM base AS deps
+RUN npm ci --omit=dev
+
+FROM node:22-alpine AS runtime
+ENV NODE_ENV=production
+WORKDIR /app
+COPY package.json ./
+COPY --from=deps /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+USER node
+EXPOSE 3000
+HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=5 \
+  CMD wget -qO- http://127.0.0.1:3000/health || exit 1
+CMD ["node", "dist/index.js"]
+\end{Verbatim}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth,height=0.62\textheight,keepaspectratio]{Imagenes/capturas/02-construir-multistage.png}
+  \caption{Construcción multi-stage con Docker Compose}
+\end{figure}
+
+\subsection{Paso 6: Levantar el entorno}
+
+Agregué el servicio \texttt{backend} al mismo \texttt{docker-compose.yml} y levanté todo con \texttt{docker compose up -d}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\linewidth,height=0.62\textheight,keepaspectratio]{Imagenes/capturas/03-levantar-entorno.png}
+  \caption{Creación de la red, los volúmenes y los contenedores}
+\end{figure}
