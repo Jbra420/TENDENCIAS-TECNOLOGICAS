@@ -5,7 +5,6 @@
 | Carpeta / archivo | Contenido |
 |---|---|
 | [`INFORME.md`](INFORME.md) | Informe en Markdown (enlace de entrega) |
-| [`informe/`](informe) | Informe LaTeX para Overleaf y su PDF |
 | [`practica/backend-productos/`](practica/backend-productos) | API, Dockerfiles y `docker-compose.yml` |
 | [`capturas/`](capturas) | Capturas de cada paso y el script que exporta las de terminal |
 

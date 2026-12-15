@@ -5,11 +5,11 @@
 **Institución:** Instituto Tecnológico Particular Sudamericano  
 **Fecha:** 14 de diciembre de 2026
 
-> Versión en PDF: [`informe/TAS8_informe.pdf`](informe/TAS8_informe.pdf) · Código: [`practica/backend-productos`](practica/backend-productos)
+> Código: [`practica/backend-productos`](practica/backend-productos)
 
 ## Introducción
 
-En la semana 7 empaqueté una aplicación que funcionaba sola. Esta semana el reto es distinto: un backend necesita una base de datos, y la base de datos necesita conservar su información aunque el contenedor desaparezca. Ya no se trata de un contenedor, sino de varios que deben encontrarse, esperarse y arrancar en orden.
+Un backend rara vez funciona solo: necesita una base de datos, y la base de datos necesita conservar su información aunque el contenedor desaparezca. Desplegarlo implica coordinar varios contenedores que deben encontrarse, esperarse y arrancar en orden.
 
 La práctica consiste en automatizar ese despliegue con Docker Compose. El resultado son tres servicios: **PostgreSQL**, **pgAdmin** para administrarlo y una **API REST** con el CRUD de una tabla de productos. Todo se levanta con un solo comando.
 
@@ -209,7 +209,7 @@ Además detuve solo PostgreSQL: `/health` respondió 503 sin que la API se cayer
 
 ![Comparación del contenido de ambas imágenes](capturas/10-comparacion-imagenes.png)
 
-La reducción total es menor que en la semana 7 y tiene explicación: allí la imagen final ya no necesitaba Node.js, y aquí sí, porque es quien ejecuta la API. Casi todo lo que queda es la imagen base; lo que el multi-stage elimina es lo que yo había agregado de más.
+La reducción total no es mayor porque la imagen final sigue necesitando Node.js para ejecutar la API. Casi todo lo que queda es la imagen base; lo que el multi-stage elimina son las herramientas de compilación y el código fuente.
 
 ### Detención del entorno
 
